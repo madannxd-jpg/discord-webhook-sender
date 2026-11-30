@@ -14,18 +14,17 @@ import os
 import time
 import json
 import re
+import shutil
 import argparse
 import urllib.request
 import urllib.error
 from datetime import datetime
 
-# ANSI escape styling
+# ANSI styling
 RESET     = "\033[0m"
 BOLD      = "\033[1m"
 DIM       = "\033[2m"
 ITALIC    = "\033[3m"
-UNDERLINE = "\033[4m"
-BLINK     = "\033[5m"
 
 def rgb(r, g, b):
     return f"\033[38;2;{r};{g};{b}m"
@@ -42,7 +41,7 @@ C_WHITE   = rgb(255, 255, 255)
 C_GRAY    = rgb(156, 163, 175)
 C_DARK    = rgb(75, 85, 99)
 
-BANNER_ASCII = r"""
+BANNER_LARGE = r"""
  ██████╗ ██╗███████╗ ██████╗ ██████╗ ██████╗ 
  ██╔══██╗██║██╔════╝██╔════╝██╔═══██╗██╔══██╗
  ██║  ██║██║███████╗██║     ██║   ██║██████╔╝
@@ -52,24 +51,40 @@ BANNER_ASCII = r"""
    ⚡ W E B H O O K   S E N D E R   P R O ⚡
 """
 
+BANNER_MOBILE = r"""
+  ╔══════════════════════════════════╗
+  ║    ⚡ DISCORD WEBHOOK SENDER ⚡   ║
+  ║           PRO EDITION            ║
+  ╚══════════════════════════════════╝
+"""
+
+def get_term_width():
+    try:
+        return shutil.get_terminal_size((80, 24)).columns
+    except Exception:
+        return 80
+
 def clear_screen():
     os.system('cls' if os.name == 'nt' else 'clear')
 
 def animated_banner():
     clear_screen()
+    w = get_term_width()
+    banner = BANNER_LARGE if w >= 50 else BANNER_MOBILE
     colors = [C_PURPLE, C_PINK, C_CYAN, C_BLUE, C_GREEN]
-    lines = BANNER_ASCII.strip("\n").split("\n")
+    lines = banner.strip("\n").split("\n")
     for i, line in enumerate(lines):
         color = colors[i % len(colors)]
         print(f"{BOLD}{color}{line}{RESET}")
-        time.sleep(0.03)
+        time.sleep(0.02)
     
-    print(f"{C_DARK}─────────────────────────────────────────────────────────────{RESET}")
-    print(f" {C_CYAN}Developer  :{RESET} {C_WHITE}@madannxd-jpg{RESET}  |  {C_PINK}Version :{RESET} {C_WHITE}v2.0.0 Pro{RESET}")
-    print(f" {C_PURPLE}Repository :{RESET} {C_GRAY}github.com/madannxd-jpg/discord-webhook-sender{RESET}")
-    print(f"{C_DARK}─────────────────────────────────────────────────────────────{RESET}\n")
+    line_w = min(max(w - 2, 20), 55)
+    div = "─" * line_w
+    print(f"{C_DARK}{div}{RESET}")
+    print(f" {C_CYAN}By:{RESET} {C_WHITE}@madannxd-jpg{RESET}  |  {C_PINK}Ver:{RESET} {C_WHITE}v2.0 Pro{RESET}")
+    print(f"{C_DARK}{div}{RESET}\n")
 
-def spinner(text, duration=1.0):
+def spinner(text, duration=0.8):
     frames = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"]
     end_time = time.time() + duration
     i = 0
@@ -77,7 +92,7 @@ def spinner(text, duration=1.0):
         frame = frames[i % len(frames)]
         sys.stdout.write(f"\r  {C_CYAN}{frame}{RESET} {C_WHITE}{text}...{RESET} ")
         sys.stdout.flush()
-        time.sleep(0.07)
+        time.sleep(0.06)
         i += 1
     sys.stdout.write(f"\r  {C_GREEN}✔{RESET} {C_WHITE}{text}... Done!{RESET}\n")
     sys.stdout.flush()
@@ -85,28 +100,27 @@ def spinner(text, duration=1.0):
 def validate_webhook(url):
     pattern = r"^https:\/\/(?:ptb\.|canary\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[A-Za-z0-9_-]+$"
     if not re.match(pattern, url.strip()):
-        return False, "Invalid Discord Webhook URL structure.", None
+        return False, "Invalid Webhook URL format.", None
     
     try:
         req = urllib.request.Request(
             url.strip(),
             headers={"User-Agent": "DiscordWebhookSender/2.0"}
         )
-        with urllib.request.urlopen(req, timeout=6) as response:
+        with urllib.request.urlopen(req, timeout=5) as response:
             if response.status in [200, 204]:
                 data = json.loads(response.read().decode())
                 name = data.get("name", "Discord Webhook")
-                guild_id = data.get("guild_id", "Unknown")
-                return True, f"Found Webhook: '{name}' (Guild: {guild_id})", name
-            return False, f"Unexpected HTTP status: {response.status}", None
+                return True, f"Found Webhook: '{name}'", name
+            return False, f"Status code: {response.status}", None
     except urllib.error.HTTPError as e:
         if e.code == 404:
-            return False, "Webhook not found (404) - Invalid or deleted URL.", None
+            return False, "Webhook not found (404) - deleted or wrong URL.", None
         elif e.code == 401:
             return False, "Unauthorized (401) - Invalid token.", None
-        return False, f"Discord API returned HTTP {e.code}", None
+        return False, f"Discord API HTTP {e.code}", None
     except Exception as e:
-        return False, f"Connection warning: {str(e)}", None
+        return False, f"Connection note: {str(e)}", None
 
 def send_webhook_message(url, content, username=None, avatar_url=None):
     payload = {"content": content}
@@ -127,7 +141,7 @@ def send_webhook_message(url, content, username=None, avatar_url=None):
     )
     
     try:
-        with urllib.request.urlopen(req, timeout=10) as response:
+        with urllib.request.urlopen(req, timeout=8) as response:
             return True, response.status, None
     except urllib.error.HTTPError as e:
         retry_delay = 1.0
@@ -141,7 +155,7 @@ def send_webhook_message(url, content, username=None, avatar_url=None):
     except Exception:
         return False, 500, None
 
-def render_progress_bar(current, total, bar_length=22):
+def render_progress_bar(current, total, bar_length=15):
     percent = current / total
     filled = int(bar_length * percent)
     bar = f"{C_GREEN}█" * filled + f"{C_DARK}░" * (bar_length - filled)
@@ -196,6 +210,8 @@ def dispatch_messages(webhook_url, message_content, message_count, delay=0.3, cu
     sent_count = 0
     fail_count = 0
     start_time = time.time()
+    w = get_term_width()
+    bar_len = 10 if w < 50 else 18
 
     for i in range(1, message_count + 1):
         timestamp = datetime.now().strftime("%H:%M:%S")
@@ -205,12 +221,11 @@ def dispatch_messages(webhook_url, message_content, message_count, delay=0.3, cu
             username=custom_name
         )
 
-        # Rate Limit Mitigation
+        # Discord 429 Rate Limit Cooldown
         if not success and retry_wait is not None and code == 429:
-            sys.stdout.write(f"\r  {C_YELLOW}⚠ Rate Limited! Cooling down for {retry_wait:.2f}s...{RESET}\n")
+            sys.stdout.write(f"\r  {C_YELLOW}⚠ Cooldown: Waiting {retry_wait:.2f}s...{RESET}\n")
             sys.stdout.flush()
             time.sleep(retry_wait)
-            # Re-attempt
             success, code, _ = send_webhook_message(
                 webhook_url,
                 message_content,
@@ -219,12 +234,12 @@ def dispatch_messages(webhook_url, message_content, message_count, delay=0.3, cu
 
         if success:
             sent_count += 1
-            status_text = f"{C_GREEN}[SUCCESS {code}]{RESET}"
+            status_text = f"{C_GREEN}[OK {code}]{RESET}"
         else:
             fail_count += 1
-            status_text = f"{C_RED}[FAILED {code}]{RESET}"
+            status_text = f"{C_RED}[ERR {code}]{RESET}"
 
-        bar = render_progress_bar(i, message_count)
+        bar = render_progress_bar(i, message_count, bar_length=bar_len)
         sys.stdout.write(f"\r  {C_DARK}[{timestamp}]{RESET} {status_text} {bar} {C_WHITE}({i}/{message_count}){RESET} ")
         sys.stdout.flush()
 
@@ -233,17 +248,18 @@ def dispatch_messages(webhook_url, message_content, message_count, delay=0.3, cu
 
     total_time = round(time.time() - start_time, 2)
     speed = round(sent_count / total_time, 2) if total_time > 0 else sent_count
+    line_w = min(max(w - 2, 20), 55)
+    div = "═" * line_w
 
-    # Completion Banner
-    print("\n\n" + f"{C_DARK}═" * 60 + f"{RESET}")
+    print("\n\n" + f"{C_DARK}{div}{RESET}")
     print(f"{BOLD}{C_GREEN}  🎉 BROADCAST COMPLETED! 🎉{RESET}")
-    print(f"{C_DARK}═" * 60 + f"{RESET}")
+    print(f"{C_DARK}{div}{RESET}")
     print(f"  {C_CYAN}✔ Sent Successfully :{RESET} {BOLD}{C_GREEN}{sent_count}{RESET}")
     print(f"  {C_CYAN}✖ Failed Deliveries :{RESET} {BOLD}{C_RED if fail_count > 0 else C_GRAY}{fail_count}{RESET}")
     print(f"  {C_CYAN}⏱  Elapsed Duration  :{RESET} {C_YELLOW}{total_time}s{RESET}")
     print(f"  {C_CYAN}⚡ Dispatch Rate     :{RESET} {C_PINK}{speed} msg/sec{RESET}")
-    print(f"{C_DARK}═" * 60 + f"{RESET}")
-    print(f"\n{C_PURPLE}★ Thank you for using Discord Webhook Sender by @madannxd-jpg ★{RESET}\n")
+    print(f"{C_DARK}{div}{RESET}")
+    print(f"\n{C_PURPLE}★ Created by @madannxd-jpg ★{RESET}\n")
 
 def interactive_mode():
     animated_banner()
@@ -253,17 +269,17 @@ def interactive_mode():
     display_name = "Discord Webhook"
     while True:
         webhook_url = ask_user("Enter Discord Webhook Link")
-        spinner("Checking Webhook connection", 0.7)
+        spinner("Checking Webhook", 0.6)
         is_ok, msg, name = validate_webhook(webhook_url)
         if is_ok:
             display_name = name or "Discord Webhook"
-            print(f"  {C_GREEN}✔ Verified successfully! Target: {BOLD}{display_name}{RESET}")
+            print(f"  {C_GREEN}✔ Verified! Target: {BOLD}{display_name}{RESET}")
             break
         else:
             print(f"  {C_YELLOW}⚠ {msg}{RESET}")
             choice = ask_user("Options: [1] Try again  [2] Bypass & use anyway  [3] Exit", default="1")
             if choice == "2":
-                print(f"  {C_YELLOW}Proceeding with given URL without verification.{RESET}")
+                print(f"  {C_YELLOW}Proceeding with given URL.{RESET}")
                 break
             elif choice == "3":
                 print(f"{C_RED}Exiting.{RESET}")
@@ -273,30 +289,34 @@ def interactive_mode():
     message_content = ask_user("Enter Message to send")
 
     # Step 3: Message Count
-    message_count = ask_user("Enter Message Count (Number of times to send)", default=1, is_int=True)
+    message_count = ask_user("Enter Message Count", default=1, is_int=True)
 
     # Step 4: Delay (Interval)
-    delay = ask_user("Delay between messages (in seconds, e.g. 0.3)", default=0.3, is_float=True)
+    delay = ask_user("Delay between messages (seconds)", default=0.3, is_float=True)
 
     # Step 5: Optional Custom Webhook Username
-    custom_name = ask_user("Custom Sender Name (Press Enter to keep original)", default="")
+    custom_name = ask_user("Custom Sender Name (Leave blank for default)", default="")
     custom_name = custom_name if custom_name else None
 
-    # Overview confirmation
-    print(f"\n{C_DARK}─────────────────────────────────────────────────────────────{RESET}")
-    print(f"{BOLD}{C_CYAN}  CONFIGURED TASK SUMMARY{RESET}")
-    print(f"{C_DARK}─────────────────────────────────────────────────────────────{RESET}")
-    print(f"  {C_PINK}Webhook Target :{RESET} {C_WHITE}{display_name} ({webhook_url[:30]}...){RESET}")
-    print(f"  {C_PINK}Message Text   :{RESET} {C_YELLOW}\"{message_content[:45]}{'...' if len(message_content) > 45 else ''}\"{RESET}")
-    print(f"  {C_PINK}Message Count  :{RESET} {C_GREEN}{message_count} message(s){RESET}")
-    print(f"  {C_PINK}Interval Delay :{RESET} {C_CYAN}{delay} second(s){RESET}")
-    if custom_name:
-        print(f"  {C_PINK}Custom Sender  :{RESET} {C_WHITE}{custom_name}{RESET}")
-    print(f"{C_DARK}─────────────────────────────────────────────────────────────{RESET}\n")
+    # Overview
+    w = get_term_width()
+    line_w = min(max(w - 2, 20), 55)
+    div = "─" * line_w
 
-    confirm = ask_user("Launch broadcast now? (y/n)", default="y")
+    print(f"\n{C_DARK}{div}{RESET}")
+    print(f"{BOLD}{C_CYAN}  MISSION SUMMARY{RESET}")
+    print(f"{C_DARK}{div}{RESET}")
+    print(f"  {C_PINK}Target :{RESET} {C_WHITE}{display_name} ({webhook_url[:22]}...){RESET}")
+    print(f"  {C_PINK}Text   :{RESET} {C_YELLOW}\"{message_content[:30]}{'...' if len(message_content) > 30 else ''}\"{RESET}")
+    print(f"  {C_PINK}Count  :{RESET} {C_GREEN}{message_count} msg{RESET}")
+    print(f"  {C_PINK}Delay  :{RESET} {C_CYAN}{delay}s{RESET}")
+    if custom_name:
+        print(f"  {C_PINK}Sender :{RESET} {C_WHITE}{custom_name}{RESET}")
+    print(f"{C_DARK}{div}{RESET}\n")
+
+    confirm = ask_user("Start sending now? (y/n)", default="y")
     if confirm.lower() not in ["y", "yes"]:
-        print(f"{C_YELLOW}[!] Broadcast cancelled.{RESET}\n")
+        print(f"{C_YELLOW}[!] Aborted by user.{RESET}\n")
         sys.exit(0)
 
     dispatch_messages(webhook_url, message_content, message_count, delay, custom_name)
@@ -313,7 +333,6 @@ def main():
 
     args = parser.parse_args()
 
-    # If parameters were passed via CLI flags, run direct mode, otherwise start interactive UI
     if args.url and args.message:
         animated_banner()
         dispatch_messages(args.url, args.message, max(1, args.count), max(0.0, args.delay), args.name)
@@ -324,5 +343,5 @@ if __name__ == "__main__":
     try:
         main()
     except KeyboardInterrupt:
-        print(f"\n\n{C_RED}[!] Process interrupted by user. Goodbye!{RESET}\n")
+        print(f"\n\n{C_RED}[!] Process interrupted. Goodbye!{RESET}\n")
         sys.exit(0)
