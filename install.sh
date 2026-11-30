@@ -195,9 +195,9 @@ echo -e "  Just type ${BOLD}${C_GREEN}discord-sender${RESET} in any terminal win
 
 # Check if user wants to launch right away
 RUN_NOW="n"
-if [ -t 0 ] || [ -e /dev/tty ]; then
+if [ -t 0 ] || [ -c /dev/tty ]; then
     printf "${BOLD}${C_MAGENTA}» Do you want to launch Discord Webhook Sender now? (y/n) [n]: ${RESET}"
-    read -r RUN_NOW < /dev/tty 2>/dev/null || RUN_NOW="n"
+    read -t 10 -r RUN_NOW < /dev/tty 2>/dev/null || RUN_NOW="n"
 fi
 
 if [[ "$RUN_NOW" =~ ^[Yy]$ ]]; then
