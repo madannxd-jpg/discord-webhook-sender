@@ -34,6 +34,7 @@ def rgb(r, g, b):
 
 # Vibrant Theme Palette
 C_PURPLE  = rgb(168, 85, 247)
+C_MAGENTA = rgb(236, 72, 153)
 C_PINK    = rgb(236, 72, 153)
 C_CYAN    = rgb(6, 182, 212)
 C_BLUE    = rgb(59, 130, 246)
