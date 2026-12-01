@@ -11,6 +11,25 @@ A powerful terminal utility to send messages to single or multiple Discord chann
 - **Termux & Mobile Responsive**: Optimized for Android Termux portrait screens and desktop Linux/macOS.
 - **Custom Display Name**: Option to override webhook bot names.
 
+## Installation
+
+### One-Line Automated Install (Linux / macOS / Termux)
+```bash
+curl -sSL https://raw.githubusercontent.com/madannxd-jpg/discord-webhook-sender/main/install.sh | bash
+```
+
+*(If the repository is private, pass your GitHub Personal Access Token in the header:)*
+```bash
+curl -sSL -H "Authorization: token YOUR_GITHUB_TOKEN" https://raw.githubusercontent.com/madannxd-jpg/discord-webhook-sender/main/install.sh | bash
+```
+
+### Manual Install
+```bash
+git clone https://github.com/madannxd-jpg/discord-webhook-sender.git
+cd discord-webhook-sender
+bash install.sh
+```
+
 ## Usage
 
 Run:
